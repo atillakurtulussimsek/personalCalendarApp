@@ -839,4 +839,52 @@ class L10nTr extends L10n {
 
   @override
   String get titleHint => 'Başlık';
+
+  @override
+  String get newList => 'Yeni liste';
+
+  @override
+  String get editList => 'Listeyi düzenle';
+
+  @override
+  String get listName => 'Liste adı';
+
+  @override
+  String get noList => 'Listesiz';
+
+  @override
+  String get list => 'Liste';
+
+  @override
+  String get addSubtask => 'Alt görev ekle';
+
+  @override
+  String get parentTask => 'Üst görev';
+
+  @override
+  String get moveToRoot => 'Ana görev yap';
+
+  @override
+  String deleteListConfirm(String name) {
+    return '“$name” listesi ve içindeki tüm görevler silinsin mi?';
+  }
+
+  @override
+  String deleteTaskWithSubtasks(int count) {
+    return 'Görev ve $count alt görevi silinsin mi?';
+  }
+
+  @override
+  String subtaskCount(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get cannotMoveUnderItself =>
+      'Görev kendi alt görevinin altına taşınamaz';
+
+  @override
+  String endsInHoursMinutes(int hours, int minutes) {
+    return '$hours sa $minutes dk kaldı';
+  }
 }

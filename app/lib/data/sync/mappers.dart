@@ -111,6 +111,8 @@ TasksCompanion taskFromJson(Map<String, dynamic> j) => TasksCompanion(
       dueAt: Value(_dtn(j['due_at'])),
       done: Value(j['done'] as bool? ?? false),
       noteId: Value(j['note_id'] as String?),
+      parentId: Value(j['parent_id'] as String?),
+      listId: Value(j['list_id'] as String?),
       createdAt: Value(_dt(j['created_at'])),
       updatedAt: Value(_dt(j['updated_at'])),
       deletedAt: Value(_dtn(j['deleted_at'])),
@@ -123,5 +125,26 @@ Map<String, dynamic> taskToPushData(Task t) => {
       'due_at': _ison(t.dueAt),
       'done': t.done,
       'note_id': t.noteId,
+      'parent_id': t.parentId,
+      'list_id': t.listId,
       'created_at': _iso(t.createdAt),
+    };
+
+// --- task lists -------------------------------------------------------------
+
+TaskListsCompanion taskListFromJson(Map<String, dynamic> j) => TaskListsCompanion(
+      id: Value(j['id'] as String),
+      name: Value(j['name'] as String? ?? ''),
+      color: Value(j['color'] as String? ?? '#4F5BD5'),
+      createdAt: Value(_dt(j['created_at'])),
+      updatedAt: Value(_dt(j['updated_at'])),
+      deletedAt: Value(_dtn(j['deleted_at'])),
+      version: Value((j['version'] as num?)?.toInt() ?? 0),
+      serverSeq: Value((j['server_seq'] as num?)?.toInt() ?? 0),
+    );
+
+Map<String, dynamic> taskListToPushData(TaskList l) => {
+      'name': l.name,
+      'color': l.color,
+      'created_at': _iso(l.createdAt),
     };

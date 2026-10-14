@@ -453,5 +453,52 @@
   "newBadge": "Yeni",
   "thisWeek": "Bu hafta",
   "syncOk": "Senkron",
-  "titleHint": "Başlık"
+  "titleHint": "Başlık",
+  "newList": "Yeni liste",
+  "editList": "Listeyi düzenle",
+  "listName": "Liste adı",
+  "noList": "Listesiz",
+  "list": "Liste",
+  "addSubtask": "Alt görev ekle",
+  "parentTask": "Üst görev",
+  "moveToRoot": "Ana görev yap",
+  "deleteListConfirm": "“{name}” listesi ve içindeki tüm görevler silinsin mi?",
+  "@deleteListConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTaskWithSubtasks": "Görev ve {count} alt görevi silinsin mi?",
+  "@deleteTaskWithSubtasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subtaskCount": "{done}/{total}",
+  "@subtaskCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cannotMoveUnderItself": "Görev kendi alt görevinin altına taşınamaz",
+  "endsInHoursMinutes": "{hours} sa {minutes} dk kaldı",
+  "@endsInHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

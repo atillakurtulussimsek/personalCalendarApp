@@ -2511,6 +2511,26 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _parentIdMeta = const VerificationMeta(
+    'parentId',
+  );
+  @override
+  late final GeneratedColumn<String> parentId = GeneratedColumn<String>(
+    'parent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _listIdMeta = const VerificationMeta('listId');
+  @override
+  late final GeneratedColumn<String> listId = GeneratedColumn<String>(
+    'list_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2523,6 +2543,8 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     dueAt,
     done,
     noteId,
+    parentId,
+    listId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2601,6 +2623,18 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         noteId.isAcceptableOrUnknown(data['note_id']!, _noteIdMeta),
       );
     }
+    if (data.containsKey('parent_id')) {
+      context.handle(
+        _parentIdMeta,
+        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
+      );
+    }
+    if (data.containsKey('list_id')) {
+      context.handle(
+        _listIdMeta,
+        listId.isAcceptableOrUnknown(data['list_id']!, _listIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2650,6 +2684,14 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}note_id'],
       ),
+      parentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_id'],
+      ),
+      listId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}list_id'],
+      ),
     );
   }
 
@@ -2670,6 +2712,12 @@ class Task extends DataClass implements Insertable<Task> {
   final DateTime? dueAt;
   final bool done;
   final String? noteId;
+
+  /// Parent task for subtasks (unlimited depth).
+  final String? parentId;
+
+  /// Task list; subtasks always share their parent's list.
+  final String? listId;
   const Task({
     required this.id,
     required this.createdAt,
@@ -2681,6 +2729,8 @@ class Task extends DataClass implements Insertable<Task> {
     this.dueAt,
     required this.done,
     this.noteId,
+    this.parentId,
+    this.listId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2700,6 +2750,12 @@ class Task extends DataClass implements Insertable<Task> {
     map['done'] = Variable<bool>(done);
     if (!nullToAbsent || noteId != null) {
       map['note_id'] = Variable<String>(noteId);
+    }
+    if (!nullToAbsent || parentId != null) {
+      map['parent_id'] = Variable<String>(parentId);
+    }
+    if (!nullToAbsent || listId != null) {
+      map['list_id'] = Variable<String>(listId);
     }
     return map;
   }
@@ -2722,6 +2778,12 @@ class Task extends DataClass implements Insertable<Task> {
       noteId: noteId == null && nullToAbsent
           ? const Value.absent()
           : Value(noteId),
+      parentId: parentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentId),
+      listId: listId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(listId),
     );
   }
 
@@ -2741,6 +2803,8 @@ class Task extends DataClass implements Insertable<Task> {
       dueAt: serializer.fromJson<DateTime?>(json['dueAt']),
       done: serializer.fromJson<bool>(json['done']),
       noteId: serializer.fromJson<String?>(json['noteId']),
+      parentId: serializer.fromJson<String?>(json['parentId']),
+      listId: serializer.fromJson<String?>(json['listId']),
     );
   }
   @override
@@ -2757,6 +2821,8 @@ class Task extends DataClass implements Insertable<Task> {
       'dueAt': serializer.toJson<DateTime?>(dueAt),
       'done': serializer.toJson<bool>(done),
       'noteId': serializer.toJson<String?>(noteId),
+      'parentId': serializer.toJson<String?>(parentId),
+      'listId': serializer.toJson<String?>(listId),
     };
   }
 
@@ -2771,6 +2837,8 @@ class Task extends DataClass implements Insertable<Task> {
     Value<DateTime?> dueAt = const Value.absent(),
     bool? done,
     Value<String?> noteId = const Value.absent(),
+    Value<String?> parentId = const Value.absent(),
+    Value<String?> listId = const Value.absent(),
   }) => Task(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2782,6 +2850,8 @@ class Task extends DataClass implements Insertable<Task> {
     dueAt: dueAt.present ? dueAt.value : this.dueAt,
     done: done ?? this.done,
     noteId: noteId.present ? noteId.value : this.noteId,
+    parentId: parentId.present ? parentId.value : this.parentId,
+    listId: listId.present ? listId.value : this.listId,
   );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -2795,6 +2865,8 @@ class Task extends DataClass implements Insertable<Task> {
       dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
       done: data.done.present ? data.done.value : this.done,
       noteId: data.noteId.present ? data.noteId.value : this.noteId,
+      parentId: data.parentId.present ? data.parentId.value : this.parentId,
+      listId: data.listId.present ? data.listId.value : this.listId,
     );
   }
 
@@ -2810,7 +2882,9 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('title: $title, ')
           ..write('dueAt: $dueAt, ')
           ..write('done: $done, ')
-          ..write('noteId: $noteId')
+          ..write('noteId: $noteId, ')
+          ..write('parentId: $parentId, ')
+          ..write('listId: $listId')
           ..write(')'))
         .toString();
   }
@@ -2827,6 +2901,8 @@ class Task extends DataClass implements Insertable<Task> {
     dueAt,
     done,
     noteId,
+    parentId,
+    listId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2841,7 +2917,9 @@ class Task extends DataClass implements Insertable<Task> {
           other.title == this.title &&
           other.dueAt == this.dueAt &&
           other.done == this.done &&
-          other.noteId == this.noteId);
+          other.noteId == this.noteId &&
+          other.parentId == this.parentId &&
+          other.listId == this.listId);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -2855,6 +2933,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<DateTime?> dueAt;
   final Value<bool> done;
   final Value<String?> noteId;
+  final Value<String?> parentId;
+  final Value<String?> listId;
   final Value<int> rowid;
   const TasksCompanion({
     this.id = const Value.absent(),
@@ -2867,6 +2947,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.dueAt = const Value.absent(),
     this.done = const Value.absent(),
     this.noteId = const Value.absent(),
+    this.parentId = const Value.absent(),
+    this.listId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -2880,6 +2962,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.dueAt = const Value.absent(),
     this.done = const Value.absent(),
     this.noteId = const Value.absent(),
+    this.parentId = const Value.absent(),
+    this.listId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2896,6 +2980,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<DateTime>? dueAt,
     Expression<bool>? done,
     Expression<String>? noteId,
+    Expression<String>? parentId,
+    Expression<String>? listId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2909,6 +2995,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (dueAt != null) 'due_at': dueAt,
       if (done != null) 'done': done,
       if (noteId != null) 'note_id': noteId,
+      if (parentId != null) 'parent_id': parentId,
+      if (listId != null) 'list_id': listId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2924,6 +3012,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<DateTime?>? dueAt,
     Value<bool>? done,
     Value<String?>? noteId,
+    Value<String?>? parentId,
+    Value<String?>? listId,
     Value<int>? rowid,
   }) {
     return TasksCompanion(
@@ -2937,6 +3027,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       dueAt: dueAt ?? this.dueAt,
       done: done ?? this.done,
       noteId: noteId ?? this.noteId,
+      parentId: parentId ?? this.parentId,
+      listId: listId ?? this.listId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2974,6 +3066,12 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (noteId.present) {
       map['note_id'] = Variable<String>(noteId.value);
     }
+    if (parentId.present) {
+      map['parent_id'] = Variable<String>(parentId.value);
+    }
+    if (listId.present) {
+      map['list_id'] = Variable<String>(listId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2993,6 +3091,511 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('dueAt: $dueAt, ')
           ..write('done: $done, ')
           ..write('noteId: $noteId, ')
+          ..write('parentId: $parentId, ')
+          ..write('listId: $listId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TaskListsTable extends TaskLists
+    with TableInfo<$TaskListsTable, TaskList> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaskListsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _serverSeqMeta = const VerificationMeta(
+    'serverSeq',
+  );
+  @override
+  late final GeneratedColumn<int> serverSeq = GeneratedColumn<int>(
+    'server_seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('#4F5BD5'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    version,
+    serverSeq,
+    name,
+    color,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'task_lists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaskList> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('server_seq')) {
+      context.handle(
+        _serverSeqMeta,
+        serverSeq.isAcceptableOrUnknown(data['server_seq']!, _serverSeqMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TaskList map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaskList(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      serverSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_seq'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      )!,
+    );
+  }
+
+  @override
+  $TaskListsTable createAlias(String alias) {
+    return $TaskListsTable(attachedDatabase, alias);
+  }
+}
+
+class TaskList extends DataClass implements Insertable<TaskList> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final int version;
+  final int serverSeq;
+  final String name;
+  final String color;
+  const TaskList({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.version,
+    required this.serverSeq,
+    required this.name,
+    required this.color,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['version'] = Variable<int>(version);
+    map['server_seq'] = Variable<int>(serverSeq);
+    map['name'] = Variable<String>(name);
+    map['color'] = Variable<String>(color);
+    return map;
+  }
+
+  TaskListsCompanion toCompanion(bool nullToAbsent) {
+    return TaskListsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      version: Value(version),
+      serverSeq: Value(serverSeq),
+      name: Value(name),
+      color: Value(color),
+    );
+  }
+
+  factory TaskList.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaskList(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      version: serializer.fromJson<int>(json['version']),
+      serverSeq: serializer.fromJson<int>(json['serverSeq']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<String>(json['color']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'version': serializer.toJson<int>(version),
+      'serverSeq': serializer.toJson<int>(serverSeq),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<String>(color),
+    };
+  }
+
+  TaskList copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    int? version,
+    int? serverSeq,
+    String? name,
+    String? color,
+  }) => TaskList(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    version: version ?? this.version,
+    serverSeq: serverSeq ?? this.serverSeq,
+    name: name ?? this.name,
+    color: color ?? this.color,
+  );
+  TaskList copyWithCompanion(TaskListsCompanion data) {
+    return TaskList(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      version: data.version.present ? data.version.value : this.version,
+      serverSeq: data.serverSeq.present ? data.serverSeq.value : this.serverSeq,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskList(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('version: $version, ')
+          ..write('serverSeq: $serverSeq, ')
+          ..write('name: $name, ')
+          ..write('color: $color')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    version,
+    serverSeq,
+    name,
+    color,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaskList &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.version == this.version &&
+          other.serverSeq == this.serverSeq &&
+          other.name == this.name &&
+          other.color == this.color);
+}
+
+class TaskListsCompanion extends UpdateCompanion<TaskList> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> version;
+  final Value<int> serverSeq;
+  final Value<String> name;
+  final Value<String> color;
+  final Value<int> rowid;
+  const TaskListsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.serverSeq = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaskListsCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.serverSeq = const Value.absent(),
+    required String name,
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name);
+  static Insertable<TaskList> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? version,
+    Expression<int>? serverSeq,
+    Expression<String>? name,
+    Expression<String>? color,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (version != null) 'version': version,
+      if (serverSeq != null) 'server_seq': serverSeq,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaskListsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? version,
+    Value<int>? serverSeq,
+    Value<String>? name,
+    Value<String>? color,
+    Value<int>? rowid,
+  }) {
+    return TaskListsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      version: version ?? this.version,
+      serverSeq: serverSeq ?? this.serverSeq,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (serverSeq.present) {
+      map['server_seq'] = Variable<int>(serverSeq.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskListsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('version: $version, ')
+          ..write('serverSeq: $serverSeq, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3764,6 +4367,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EventsTable events = $EventsTable(this);
   late final $NotesTable notes = $NotesTable(this);
   late final $TasksTable tasks = $TasksTable(this);
+  late final $TaskListsTable taskLists = $TaskListsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
   @override
@@ -3775,6 +4379,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     events,
     notes,
     tasks,
+    taskLists,
     outbox,
     syncState,
   ];
@@ -4919,6 +5524,8 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<DateTime?> dueAt,
   Value<bool> done,
   Value<String?> noteId,
+  Value<String?> parentId,
+  Value<String?> listId,
   Value<int> rowid,
 });
 typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
@@ -4932,6 +5539,8 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<DateTime?> dueAt,
   Value<bool> done,
   Value<String?> noteId,
+  Value<String?> parentId,
+  Value<String?> listId,
   Value<int> rowid,
 });
 
@@ -4990,6 +5599,16 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<String> get noteId => $composableBuilder(
     column: $table.noteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get parentId => $composableBuilder(
+    column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get listId => $composableBuilder(
+    column: $table.listId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5052,6 +5671,16 @@ class $$TasksTableOrderingComposer
     column: $table.noteId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get parentId => $composableBuilder(
+    column: $table.parentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get listId => $composableBuilder(
+    column: $table.listId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TasksTableAnnotationComposer
@@ -5092,6 +5721,12 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<String> get noteId =>
       $composableBuilder(column: $table.noteId, builder: (column) => column);
+
+  GeneratedColumn<String> get parentId =>
+      $composableBuilder(column: $table.parentId, builder: (column) => column);
+
+  GeneratedColumn<String> get listId =>
+      $composableBuilder(column: $table.listId, builder: (column) => column);
 }
 
 class $$TasksTableTableManager
@@ -5132,6 +5767,8 @@ class $$TasksTableTableManager
                 Value<DateTime?> dueAt = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<String?> noteId = const Value.absent(),
+                Value<String?> parentId = const Value.absent(),
+                Value<String?> listId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
                 id: id,
@@ -5144,6 +5781,8 @@ class $$TasksTableTableManager
                 dueAt: dueAt,
                 done: done,
                 noteId: noteId,
+                parentId: parentId,
+                listId: listId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5158,6 +5797,8 @@ class $$TasksTableTableManager
                 Value<DateTime?> dueAt = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<String?> noteId = const Value.absent(),
+                Value<String?> parentId = const Value.absent(),
+                Value<String?> listId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
                 id: id,
@@ -5170,6 +5811,8 @@ class $$TasksTableTableManager
                 dueAt: dueAt,
                 done: done,
                 noteId: noteId,
+                parentId: parentId,
+                listId: listId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5201,6 +5844,264 @@ typedef $$TasksTableProcessedTableManager =
       $$TasksTableUpdateCompanionBuilder,
       (Task, BaseReferences<_$AppDatabase, $TasksTable, Task>),
       Task,
+      PrefetchHooks Function()
+    >;
+typedef $$TaskListsTableCreateCompanionBuilder = TaskListsCompanion Function({
+  required String id,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> version,
+  Value<int> serverSeq,
+  required String name,
+  Value<String> color,
+  Value<int> rowid,
+});
+typedef $$TaskListsTableUpdateCompanionBuilder = TaskListsCompanion Function({
+  Value<String> id,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> version,
+  Value<int> serverSeq,
+  Value<String> name,
+  Value<String> color,
+  Value<int> rowid,
+});
+
+class $$TaskListsTableFilterComposer
+    extends Composer<_$AppDatabase, $TaskListsTable> {
+  $$TaskListsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverSeq => $composableBuilder(
+    column: $table.serverSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaskListsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TaskListsTable> {
+  $$TaskListsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverSeq => $composableBuilder(
+    column: $table.serverSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaskListsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TaskListsTable> {
+  $$TaskListsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<int> get serverSeq =>
+      $composableBuilder(column: $table.serverSeq, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+}
+
+class $$TaskListsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TaskListsTable,
+          TaskList,
+          $$TaskListsTableFilterComposer,
+          $$TaskListsTableOrderingComposer,
+          $$TaskListsTableAnnotationComposer,
+          $$TaskListsTableCreateCompanionBuilder,
+          $$TaskListsTableUpdateCompanionBuilder,
+          (TaskList, BaseReferences<_$AppDatabase, $TaskListsTable, TaskList>),
+          TaskList,
+          PrefetchHooks Function()
+        > {
+  $$TaskListsTableTableManager(_$AppDatabase db, $TaskListsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaskListsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaskListsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaskListsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<int> serverSeq = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaskListsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                version: version,
+                serverSeq: serverSeq,
+                name: name,
+                color: color,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<int> serverSeq = const Value.absent(),
+                required String name,
+                Value<String> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaskListsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                version: version,
+                serverSeq: serverSeq,
+                name: name,
+                color: color,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaskListsTable, TaskList>(table),
+                  BaseReferences<_$AppDatabase, $TaskListsTable, TaskList>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaskListsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TaskListsTable,
+      TaskList,
+      $$TaskListsTableFilterComposer,
+      $$TaskListsTableOrderingComposer,
+      $$TaskListsTableAnnotationComposer,
+      $$TaskListsTableCreateCompanionBuilder,
+      $$TaskListsTableUpdateCompanionBuilder,
+      (TaskList, BaseReferences<_$AppDatabase, $TaskListsTable, TaskList>),
+      TaskList,
       PrefetchHooks Function()
     >;
 typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
@@ -5628,6 +6529,8 @@ class $AppDatabaseManager {
       $$NotesTableTableManager(_db, _db.notes);
   $$TasksTableTableManager get tasks =>
       $$TasksTableTableManager(_db, _db.tasks);
+  $$TaskListsTableTableManager get taskLists =>
+      $$TaskListsTableTableManager(_db, _db.taskLists);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
   $$SyncStateTableTableManager get syncState =>

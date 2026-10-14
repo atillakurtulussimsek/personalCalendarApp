@@ -100,6 +100,20 @@ type Task struct {
 	DeletedAt sql.NullTime   `json:"deleted_at"`
 	Version   int64          `json:"version"`
 	ServerSeq int64          `json:"server_seq"`
+	ParentID  sql.NullString `json:"parent_id"`
+	ListID    sql.NullString `json:"list_id"`
+}
+
+type TaskList struct {
+	ID        string       `json:"id"`
+	UserID    string       `json:"user_id"`
+	Name      string       `json:"name"`
+	Color     string       `json:"color"`
+	CreatedAt time.Time    `json:"created_at"`
+	UpdatedAt time.Time    `json:"updated_at"`
+	DeletedAt sql.NullTime `json:"deleted_at"`
+	Version   int64        `json:"version"`
+	ServerSeq int64        `json:"server_seq"`
 }
 
 type User struct {

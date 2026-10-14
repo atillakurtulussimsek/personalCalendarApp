@@ -18,6 +18,7 @@ const (
 	EntityEvent    = "event"
 	EntityNote     = "note"
 	EntityTask     = "task"
+	EntityTaskList = "task_list"
 )
 
 // Operations accepted by the sync protocol.
@@ -68,6 +69,7 @@ type PullResponse struct {
 	Events    []model.Event    `json:"events"`
 	Notes     []model.Note     `json:"notes"`
 	Tasks     []model.Task     `json:"tasks"`
+	TaskLists []model.TaskList `json:"task_lists"`
 	LastSeq   int64            `json:"last_seq"`
 	HasMore   bool             `json:"has_more"`
 }
@@ -77,7 +79,7 @@ func (s *Store) Pull(ctx context.Context, userID string, since int64, limit int3
 	if limit <= 0 || limit > 1000 {
 		limit = 500
 	}
-	resp := PullResponse{Calendars: []model.Calendar{}, Events: []model.Event{}, Notes: []model.Note{}, Tasks: []model.Task{}}
+	resp := PullResponse{Calendars: []model.Calendar{}, Events: []model.Event{}, Notes: []model.Note{}, Tasks: []model.Task{}, TaskLists: []model.TaskList{}}
 	err := s.tx(ctx, func(q *db.Queries) error {
 		cals, err := q.PullCalendars(ctx, db.PullCalendarsParams{UserID: userID, ServerSeq: since, Limit: limit})
 		if err != nil {
@@ -92,6 +94,10 @@ func (s *Store) Pull(ctx context.Context, userID string, since int64, limit int3
 			return err
 		}
 		tks, err := q.PullTasks(ctx, db.PullTasksParams{UserID: userID, ServerSeq: since, Limit: limit})
+		if err != nil {
+			return err
+		}
+		tls, err := q.PullTaskLists(ctx, db.PullTaskListsParams{UserID: userID, ServerSeq: since, Limit: limit})
 		if err != nil {
 			return err
 		}
@@ -119,6 +125,10 @@ func (s *Store) Pull(ctx context.Context, userID string, since int64, limit int3
 			full = true
 			cutoff = min(cutoff, tks[len(tks)-1].ServerSeq)
 		}
+		if int32(len(tls)) == limit {
+			full = true
+			cutoff = min(cutoff, tls[len(tls)-1].ServerSeq)
+		}
 		for _, r := range cals {
 			if r.ServerSeq <= cutoff {
 				resp.Calendars = append(resp.Calendars, model.CalendarFromRow(r))
@@ -137,6 +147,11 @@ func (s *Store) Pull(ctx context.Context, userID string, since int64, limit int3
 		for _, r := range tks {
 			if r.ServerSeq <= cutoff {
 				resp.Tasks = append(resp.Tasks, model.TaskFromRow(r))
+			}
+		}
+		for _, r := range tls {
+			if r.ServerSeq <= cutoff {
+				resp.TaskLists = append(resp.TaskLists, model.TaskListFromRow(r))
 			}
 		}
 		resp.LastSeq = cutoff
@@ -198,6 +213,8 @@ func (s *Store) applyItem(ctx context.Context, q *db.Queries, userID string, it 
 		return s.applyNote(ctx, q, userID, it)
 	case EntityTask:
 		return s.applyTask(ctx, q, userID, it)
+	case EntityTaskList:
+		return s.applyTaskList(ctx, q, userID, it)
 	default:
 		return PushResult{}, invalid("unknown entity %q", it.Entity)
 	}

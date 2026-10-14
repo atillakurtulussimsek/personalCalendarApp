@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/dates.dart';
 import '../../core/recurrence.dart';
+import '../../core/task_tree.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/db/database.dart';
@@ -108,7 +109,10 @@ class TodayScreen extends ConsumerWidget {
 }
 
 String _countdown(L10n l, DateTime start, DateTime end, DateTime now) {
-  if (!start.isAfter(now)) return '${l.happeningNow} · ${l.endsInMinutes(end.difference(now).inMinutes.clamp(0, 9999))}';
+  if (!start.isAfter(now)) {
+    final left = end.difference(now).inMinutes.clamp(0, 99999) + 1;
+    return '${l.happeningNow} · ${left < 60 ? l.endsInMinutes(left) : l.endsInHoursMinutes(left ~/ 60, left % 60)}';
+  }
   final m = start.difference(now).inMinutes + 1;
   if (m < 60) return l.inMinutes(m);
   if (m % 60 == 0 || m >= 300) return l.inHours((m / 60).round());
@@ -370,7 +374,15 @@ class _TaskRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final overdue = !task.done && task.dueAt!.isBefore(now);
+    final (label, tone) = relativeDue(task.dueAt!, now);
+    final overdue = !task.done && tone == DueTone.overdue;
+    final color = task.done
+        ? t.faint
+        : switch (tone) {
+            DueTone.overdue => t.danger,
+            DueTone.today => const Color(0xFFEA8A1A),
+            _ => t.accent,
+          };
     return Row(children: [
       PopCheck(value: task.done, danger: overdue, onChanged: (v) => ref.read(taskRepositoryProvider).setDone(task.id, v)),
       Expanded(
@@ -381,8 +393,7 @@ class _TaskRow extends ConsumerWidget {
       ),
       Padding(
         padding: const EdgeInsets.only(right: Space.md),
-        child: Text(Dates.sameDay(task.dueAt!, now) ? Dates.time.format(task.dueAt!.toLocal()) : Dates.dateTime.format(task.dueAt!.toLocal()),
-            style: context.text.bodySmall?.copyWith(color: overdue ? t.danger : null, fontFeatures: tabularFigures)),
+        child: Text(label, style: context.text.bodySmall?.copyWith(color: color, fontFeatures: tabularFigures)),
       ),
     ]);
   }

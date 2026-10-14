@@ -64,6 +64,7 @@ class PullResponse {
         events = _list(j['events']),
         notes = _list(j['notes']),
         tasks = _list(j['tasks']),
+        taskLists = _list(j['task_lists']),
         lastSeq = (j['last_seq'] as num).toInt(),
         hasMore = j['has_more'] as bool? ?? false;
 
@@ -74,6 +75,7 @@ class PullResponse {
   final List<Map<String, dynamic>> events;
   final List<Map<String, dynamic>> notes;
   final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> taskLists;
   final int lastSeq;
   final bool hasMore;
 }

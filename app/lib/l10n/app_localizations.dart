@@ -1592,6 +1592,84 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Başlık'**
   String get titleHint;
+
+  /// No description provided for @newList.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni liste'**
+  String get newList;
+
+  /// No description provided for @editList.
+  ///
+  /// In tr, this message translates to:
+  /// **'Listeyi düzenle'**
+  String get editList;
+
+  /// No description provided for @listName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste adı'**
+  String get listName;
+
+  /// No description provided for @noList.
+  ///
+  /// In tr, this message translates to:
+  /// **'Listesiz'**
+  String get noList;
+
+  /// No description provided for @list.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste'**
+  String get list;
+
+  /// No description provided for @addSubtask.
+  ///
+  /// In tr, this message translates to:
+  /// **'Alt görev ekle'**
+  String get addSubtask;
+
+  /// No description provided for @parentTask.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üst görev'**
+  String get parentTask;
+
+  /// No description provided for @moveToRoot.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ana görev yap'**
+  String get moveToRoot;
+
+  /// No description provided for @deleteListConfirm.
+  ///
+  /// In tr, this message translates to:
+  /// **'“{name}” listesi ve içindeki tüm görevler silinsin mi?'**
+  String deleteListConfirm(String name);
+
+  /// No description provided for @deleteTaskWithSubtasks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev ve {count} alt görevi silinsin mi?'**
+  String deleteTaskWithSubtasks(int count);
+
+  /// No description provided for @subtaskCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done}/{total}'**
+  String subtaskCount(int done, int total);
+
+  /// No description provided for @cannotMoveUnderItself.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev kendi alt görevinin altına taşınamaz'**
+  String get cannotMoveUnderItself;
+
+  /// No description provided for @endsInHoursMinutes.
+  ///
+  /// In tr, this message translates to:
+  /// **'{hours} sa {minutes} dk kaldı'**
+  String endsInHoursMinutes(int hours, int minutes);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

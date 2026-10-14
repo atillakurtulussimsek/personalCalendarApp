@@ -10,7 +10,7 @@ part 'database.g.dart';
 const kLastSeq = 'last_seq';
 const kLastSyncAt = 'last_sync_at';
 
-@DriftDatabase(tables: [Calendars, Events, Notes, Tasks, Outbox, SyncState])
+@DriftDatabase(tables: [Calendars, Events, Notes, Tasks, TaskLists, Outbox, SyncState])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -18,7 +18,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.open() : super(openConnection('personal_calendar'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,6 +34,13 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.createTable(tasks);
+          }
+          if (from < 4) {
+            if (from >= 3) {
+              await m.addColumn(tasks, tasks.parentId);
+              await m.addColumn(tasks, tasks.listId);
+            }
+            await m.createTable(taskLists);
           }
         },
         beforeOpen: (details) async {

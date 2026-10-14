@@ -171,6 +171,9 @@ class SyncService {
         for (final c in res.calendars) {
           await _applyRecord('calendar', c);
         }
+        for (final l in res.taskLists) {
+          await _applyRecord('task_list', l);
+        }
         for (final e in res.events) {
           await _applyRecord('event', e);
         }
@@ -182,7 +185,7 @@ class SyncService {
         }
         await db.setState(kLastSeq, res.lastSeq.toString());
       });
-      total += res.calendars.length + res.events.length + res.notes.length + res.tasks.length;
+      total += res.calendars.length + res.events.length + res.notes.length + res.tasks.length + res.taskLists.length;
       since = res.lastSeq;
       if (!res.hasMore) break;
     }
@@ -212,6 +215,8 @@ class SyncService {
         await db.into(db.notes).insertOnConflictUpdate(noteFromJson(j));
       case 'task':
         await db.into(db.tasks).insertOnConflictUpdate(taskFromJson(j));
+      case 'task_list':
+        await db.into(db.taskLists).insertOnConflictUpdate(taskListFromJson(j));
     }
   }
 
@@ -229,6 +234,9 @@ class SyncService {
       case 'task':
         await (db.update(db.tasks)..where((t) => t.id.equals(id)))
             .write(TasksCompanion(version: Value(version), serverSeq: Value(serverSeq)));
+      case 'task_list':
+        await (db.update(db.taskLists)..where((t) => t.id.equals(id)))
+            .write(TaskListsCompanion(version: Value(version), serverSeq: Value(serverSeq)));
     }
   }
 

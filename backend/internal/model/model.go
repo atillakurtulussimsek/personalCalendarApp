@@ -79,6 +79,20 @@ type Task struct {
 	DueAt     *time.Time `json:"due_at"`
 	Done      bool       `json:"done"`
 	NoteID    *string    `json:"note_id"`
+	ParentID  *string    `json:"parent_id"`
+	ListID    *string    `json:"list_id"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
+	Version   int64      `json:"version"`
+	ServerSeq int64      `json:"server_seq"`
+}
+
+// TaskList groups tasks ("Yeni Nesil Eğitim Kurumları").
+type TaskList struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Color     string     `json:"color"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
@@ -183,6 +197,16 @@ func NoteFromRow(r db.Note) Note {
 func TaskFromRow(r db.Task) Task {
 	return Task{
 		ID: r.ID, Title: r.Title, DueAt: nullTime(r.DueAt), Done: r.Done, NoteID: nullString(r.NoteID),
+		ParentID: nullString(r.ParentID), ListID: nullString(r.ListID),
+		CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(), DeletedAt: nullTime(r.DeletedAt),
+		Version: r.Version, ServerSeq: r.ServerSeq,
+	}
+}
+
+// TaskListFromRow converts a sqlc row.
+func TaskListFromRow(r db.TaskList) TaskList {
+	return TaskList{
+		ID: r.ID, Name: r.Name, Color: r.Color,
 		CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(), DeletedAt: nullTime(r.DeletedAt),
 		Version: r.Version, ServerSeq: r.ServerSeq,
 	}

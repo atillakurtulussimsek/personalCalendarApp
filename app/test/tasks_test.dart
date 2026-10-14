@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_calendar/core/ics.dart';
+import 'package:personal_calendar/core/task_tree.dart';
 import 'package:personal_calendar/core/tz.dart';
 import 'package:personal_calendar/data/db/database.dart';
 import 'package:personal_calendar/data/repositories/repositories.dart';
@@ -25,7 +26,7 @@ void main() {
     // remote task arrives
     api.serverWrite('task', 'r1', {'title': 'Uzaktan', 'done': false});
     await sync.sync();
-    final all = await tasks.watchAll().first;
+    final all = buildTaskTree(await tasks.watchAll().first).map((n) => n.task).toList();
     expect(all.first.id, 'r1'); // open first
     expect(all.length, 2);
     await tasks.remove(t.id);

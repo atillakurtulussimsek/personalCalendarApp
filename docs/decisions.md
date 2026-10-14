@@ -242,3 +242,14 @@ Ad-hoc signatures change on every build, so the login keychain asked for the pas
 after each rebuild (once per stored item). The Runner target now uses manual signing with
 "Apple Development" and team `3MGA3DVMSH`; keychain grants survive rebuilds. Another developer
 must change `DEVELOPMENT_TEAM` in `app/macos/Runner.xcodeproj` to their own team.
+
+## 2026-10-14 — Subtasks and task lists
+
+* `tasks.parent_id` allows unlimited nesting; the server rejects self-parenting and cycles (422),
+  drops a missing parent, and keeps a subtask in its parent's list. Moving a task to another list
+  or deleting it applies to its whole subtree (server and client).
+* Completing a task completes its subtree; reopening it reopens only that task.
+* `task_lists` is a new synced entity (`task_list`); deleting a list deletes its tasks.
+* The Tasks tab groups by list (coloured header, open count), then "Listesiz"; trees are
+  indented 28 px per level (visually capped at 6 levels). Due dates show as Dün / Bugün / Yarın /
+  dd.MM.yyyy coloured overdue / today / upcoming.

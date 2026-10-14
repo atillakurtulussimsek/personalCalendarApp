@@ -70,6 +70,8 @@ final eventRepositoryProvider =
     Provider<EventRepository>((ref) => EventRepository(ref.watch(databaseProvider), ref.watch(syncServiceProvider)));
 final taskRepositoryProvider =
     Provider<TaskRepository>((ref) => TaskRepository(ref.watch(databaseProvider), ref.watch(syncServiceProvider)));
+final taskListRepositoryProvider =
+    Provider<TaskListRepository>((ref) => TaskListRepository(ref.watch(databaseProvider), ref.watch(syncServiceProvider)));
 final icsServiceProvider = Provider<IcsService>((ref) => IcsService(ref.watch(calendarRepositoryProvider)));
 final noteRepositoryProvider =
     Provider<NoteRepository>((ref) => NoteRepository(ref.watch(databaseProvider), ref.watch(syncServiceProvider)));
@@ -218,6 +220,7 @@ final desktopIntegrationProvider = Provider<DesktopIntegration>((ref) {
 final calendarsProvider = StreamProvider<List<Calendar>>((ref) => ref.watch(calendarRepositoryProvider).watchAll());
 final notesProvider = StreamProvider<List<Note>>((ref) => ref.watch(noteRepositoryProvider).watchAll());
 final tasksProvider = StreamProvider<List<Task>>((ref) => ref.watch(taskRepositoryProvider).watchAll());
+final taskListsProvider = StreamProvider<List<TaskList>>((ref) => ref.watch(taskListRepositoryProvider).watchAll());
 
 /// Theme mode from the device-local settings ("system" | "light" | "dark").
 class ThemeModeNotifier extends Notifier<ThemeMode> {

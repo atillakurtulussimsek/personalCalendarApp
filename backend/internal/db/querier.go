@@ -27,12 +27,15 @@ type Querier interface {
 	GetSessionByTokenHash(ctx context.Context, refreshTokenHash string) (Session, error)
 	GetTask(ctx context.Context, arg GetTaskParams) (Task, error)
 	GetTaskForUpdate(ctx context.Context, arg GetTaskForUpdateParams) (Task, error)
+	GetTaskList(ctx context.Context, arg GetTaskListParams) (TaskList, error)
+	GetTaskListForUpdate(ctx context.Context, arg GetTaskListForUpdateParams) (TaskList, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	InsertCalendar(ctx context.Context, arg InsertCalendarParams) error
 	InsertEvent(ctx context.Context, arg InsertEventParams) error
 	InsertNote(ctx context.Context, arg InsertNoteParams) error
 	InsertTask(ctx context.Context, arg InsertTaskParams) error
+	InsertTaskList(ctx context.Context, arg InsertTaskListParams) error
 	ListCalendars(ctx context.Context, userID string) ([]Calendar, error)
 	ListDevices(ctx context.Context, userID string) ([]Device, error)
 	ListEventExceptions(ctx context.Context, arg ListEventExceptionsParams) ([]Event, error)
@@ -41,11 +44,15 @@ type Querier interface {
 	ListNotes(ctx context.Context, arg ListNotesParams) ([]Note, error)
 	ListNotesByEvent(ctx context.Context, arg ListNotesByEventParams) ([]Note, error)
 	ListNotesByTag(ctx context.Context, arg ListNotesByTagParams) ([]Note, error)
+	ListTaskChildren(ctx context.Context, arg ListTaskChildrenParams) ([]Task, error)
+	ListTaskLists(ctx context.Context, userID string) ([]TaskList, error)
 	ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, error)
+	ListTasksInList(ctx context.Context, arg ListTasksInListParams) ([]Task, error)
 	NextServerSeq(ctx context.Context) (sql.Result, error)
 	PullCalendars(ctx context.Context, arg PullCalendarsParams) ([]Calendar, error)
 	PullEvents(ctx context.Context, arg PullEventsParams) ([]Event, error)
 	PullNotes(ctx context.Context, arg PullNotesParams) ([]Note, error)
+	PullTaskLists(ctx context.Context, arg PullTaskListsParams) ([]TaskList, error)
 	PullTasks(ctx context.Context, arg PullTasksParams) ([]Task, error)
 	RevokeSession(ctx context.Context, arg RevokeSessionParams) error
 	RevokeSessionsByDevice(ctx context.Context, arg RevokeSessionsByDeviceParams) error
@@ -57,6 +64,7 @@ type Querier interface {
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) error
 	UpdateNote(ctx context.Context, arg UpdateNoteParams) error
 	UpdateTask(ctx context.Context, arg UpdateTaskParams) error
+	UpdateTaskList(ctx context.Context, arg UpdateTaskListParams) error
 	UpsertDevice(ctx context.Context, arg UpsertDeviceParams) error
 }
 

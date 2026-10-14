@@ -12,7 +12,7 @@ import (
 )
 
 const getTask = `-- name: GetTask :one
-SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq FROM tasks WHERE id = ? AND user_id = ? LIMIT 1
+SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq, parent_id, list_id FROM tasks WHERE id = ? AND user_id = ? LIMIT 1
 `
 
 type GetTaskParams struct {
@@ -35,12 +35,14 @@ func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (Task, error) 
 		&i.DeletedAt,
 		&i.Version,
 		&i.ServerSeq,
+		&i.ParentID,
+		&i.ListID,
 	)
 	return i, err
 }
 
 const getTaskForUpdate = `-- name: GetTaskForUpdate :one
-SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq FROM tasks WHERE id = ? AND user_id = ? LIMIT 1 FOR UPDATE
+SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq, parent_id, list_id FROM tasks WHERE id = ? AND user_id = ? LIMIT 1 FOR UPDATE
 `
 
 type GetTaskForUpdateParams struct {
@@ -63,13 +65,15 @@ func (q *Queries) GetTaskForUpdate(ctx context.Context, arg GetTaskForUpdatePara
 		&i.DeletedAt,
 		&i.Version,
 		&i.ServerSeq,
+		&i.ParentID,
+		&i.ListID,
 	)
 	return i, err
 }
 
 const insertTask = `-- name: InsertTask :exec
-INSERT INTO tasks (id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO tasks (id, user_id, title, due_at, done, note_id, parent_id, list_id, created_at, updated_at, deleted_at, version, server_seq)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertTaskParams struct {
@@ -79,6 +83,8 @@ type InsertTaskParams struct {
 	DueAt     sql.NullTime   `json:"due_at"`
 	Done      bool           `json:"done"`
 	NoteID    sql.NullString `json:"note_id"`
+	ParentID  sql.NullString `json:"parent_id"`
+	ListID    sql.NullString `json:"list_id"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt sql.NullTime   `json:"deleted_at"`
@@ -94,6 +100,8 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
 		arg.DueAt,
 		arg.Done,
 		arg.NoteID,
+		arg.ParentID,
+		arg.ListID,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.DeletedAt,
@@ -103,8 +111,54 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
 	return err
 }
 
+const listTaskChildren = `-- name: ListTaskChildren :many
+SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq, parent_id, list_id FROM tasks WHERE user_id = ? AND parent_id = ? AND deleted_at IS NULL
+`
+
+type ListTaskChildrenParams struct {
+	UserID   string         `json:"user_id"`
+	ParentID sql.NullString `json:"parent_id"`
+}
+
+func (q *Queries) ListTaskChildren(ctx context.Context, arg ListTaskChildrenParams) ([]Task, error) {
+	rows, err := q.db.QueryContext(ctx, listTaskChildren, arg.UserID, arg.ParentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Task{}
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Title,
+			&i.DueAt,
+			&i.Done,
+			&i.NoteID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.ServerSeq,
+			&i.ParentID,
+			&i.ListID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTasks = `-- name: ListTasks :many
-SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq FROM tasks WHERE user_id = ? AND deleted_at IS NULL
+SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq, parent_id, list_id FROM tasks WHERE user_id = ? AND deleted_at IS NULL
 ORDER BY done ASC, due_at IS NULL, due_at ASC, created_at DESC LIMIT ? OFFSET ?
 `
 
@@ -135,6 +189,54 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, e
 			&i.DeletedAt,
 			&i.Version,
 			&i.ServerSeq,
+			&i.ParentID,
+			&i.ListID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTasksInList = `-- name: ListTasksInList :many
+SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq, parent_id, list_id FROM tasks WHERE user_id = ? AND list_id = ? AND deleted_at IS NULL
+`
+
+type ListTasksInListParams struct {
+	UserID string         `json:"user_id"`
+	ListID sql.NullString `json:"list_id"`
+}
+
+func (q *Queries) ListTasksInList(ctx context.Context, arg ListTasksInListParams) ([]Task, error) {
+	rows, err := q.db.QueryContext(ctx, listTasksInList, arg.UserID, arg.ListID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Task{}
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Title,
+			&i.DueAt,
+			&i.Done,
+			&i.NoteID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.ServerSeq,
+			&i.ParentID,
+			&i.ListID,
 		); err != nil {
 			return nil, err
 		}
@@ -150,7 +252,7 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, e
 }
 
 const pullTasks = `-- name: PullTasks :many
-SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq FROM tasks WHERE user_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?
+SELECT id, user_id, title, due_at, done, note_id, created_at, updated_at, deleted_at, version, server_seq, parent_id, list_id FROM tasks WHERE user_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?
 `
 
 type PullTasksParams struct {
@@ -180,6 +282,8 @@ func (q *Queries) PullTasks(ctx context.Context, arg PullTasksParams) ([]Task, e
 			&i.DeletedAt,
 			&i.Version,
 			&i.ServerSeq,
+			&i.ParentID,
+			&i.ListID,
 		); err != nil {
 			return nil, err
 		}
@@ -196,7 +300,7 @@ func (q *Queries) PullTasks(ctx context.Context, arg PullTasksParams) ([]Task, e
 
 const updateTask = `-- name: UpdateTask :exec
 UPDATE tasks
-SET title = ?, due_at = ?, done = ?, note_id = ?, updated_at = ?, deleted_at = ?, version = ?, server_seq = ?
+SET title = ?, due_at = ?, done = ?, note_id = ?, parent_id = ?, list_id = ?, updated_at = ?, deleted_at = ?, version = ?, server_seq = ?
 WHERE id = ? AND user_id = ?
 `
 
@@ -205,6 +309,8 @@ type UpdateTaskParams struct {
 	DueAt     sql.NullTime   `json:"due_at"`
 	Done      bool           `json:"done"`
 	NoteID    sql.NullString `json:"note_id"`
+	ParentID  sql.NullString `json:"parent_id"`
+	ListID    sql.NullString `json:"list_id"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt sql.NullTime   `json:"deleted_at"`
 	Version   int64          `json:"version"`
@@ -219,6 +325,8 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) error {
 		arg.DueAt,
 		arg.Done,
 		arg.NoteID,
+		arg.ParentID,
+		arg.ListID,
 		arg.UpdatedAt,
 		arg.DeletedAt,
 		arg.Version,

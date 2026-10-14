@@ -64,6 +64,20 @@ class Tasks extends Table with SyncColumns {
   BoolColumn get done => boolean().withDefault(const Constant(false))();
   TextColumn get noteId => text().nullable()();
 
+  /// Parent task for subtasks (unlimited depth).
+  TextColumn get parentId => text().nullable()();
+
+  /// Task list; subtasks always share their parent's list.
+  TextColumn get listId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class TaskLists extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get color => text().withDefault(const Constant('#4F5BD5'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

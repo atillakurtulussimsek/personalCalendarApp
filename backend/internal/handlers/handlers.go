@@ -80,6 +80,12 @@ func (h *Handlers) Mount(r chi.Router) {
 			r.Get("/{id}/export.ics", h.exportICS)
 		})
 		r.Get("/export.ics", h.exportICS)
+		r.Route("/task-lists", func(r chi.Router) {
+			r.Get("/", h.listTaskLists)
+			r.Post("/", h.createTaskList)
+			r.Put("/{id}", h.updateTaskList)
+			r.Delete("/{id}", h.deleteTaskList)
+		})
 		r.Route("/tasks", func(r chi.Router) {
 			r.Get("/", h.listTasks)
 			r.Post("/", h.createTask)

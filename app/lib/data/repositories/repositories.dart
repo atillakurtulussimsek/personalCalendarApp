@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/ics.dart';
 import '../../core/recurrence.dart';
+import '../../core/task_tree.dart';
 import '../../core/tz.dart';
 import '../db/database.dart';
 import '../sync/mappers.dart';
@@ -496,44 +497,143 @@ class NoteRepository extends LocalRepository {
 class TaskRepository extends LocalRepository {
   TaskRepository(super.db, super.sync);
 
-  /// Open tasks first (by due date, undated last), then done tasks by completion.
-  Stream<List<Task>> watchAll({bool includeDone = true}) => (db.select(db.tasks)
-        ..where((t) => includeDone ? t.deletedAt.isNull() : (t.deletedAt.isNull() & t.done.equals(false)))
-        ..orderBy([
-          (t) => OrderingTerm.asc(t.done),
-          (t) => OrderingTerm(expression: t.dueAt.isNull(), mode: OrderingMode.asc),
-          (t) => OrderingTerm.asc(t.dueAt),
-          (t) => OrderingTerm.desc(t.updatedAt),
-        ]))
-      .watch();
+  /// Every live task (the screen builds lists and trees from it).
+  Stream<List<Task>> watchAll() => (db.select(db.tasks)..where((t) => t.deletedAt.isNull())).watch();
 
   Future<Task?> get(String id) => (db.select(db.tasks)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<Task> create({required String title, DateTime? dueAt, String? noteId}) async {
+  Future<List<Task>> _live() => (db.select(db.tasks)..where((t) => t.deletedAt.isNull())).get();
+
+  /// Creates a task; a subtask always lands in its parent's list.
+  Future<Task> create({required String title, DateTime? dueAt, String? noteId, String? parentId, String? listId}) async {
+    if (parentId != null) {
+      final parent = await get(parentId);
+      if (parent == null || parent.deletedAt != null) {
+        parentId = null;
+      } else {
+        listId = parent.listId;
+      }
+    }
     final t = now();
-    final task = Task(id: newId(), title: title.trim(), dueAt: dueAt?.toUtc(), done: false, noteId: noteId, createdAt: t, updatedAt: t, version: 0, serverSeq: 0);
+    final task = Task(
+      id: newId(),
+      title: title.trim(),
+      dueAt: dueAt?.toUtc(),
+      done: false,
+      noteId: noteId,
+      parentId: parentId,
+      listId: listId,
+      createdAt: t,
+      updatedAt: t,
+      version: 0,
+      serverSeq: 0,
+    );
     await db.into(db.tasks).insert(task);
     await enqueue('task', 'upsert', task.id, 0, t, taskToPushData(task));
     return task;
   }
 
-  Future<void> save(Task task) async {
-    final t = now();
+  Future<void> _write(Task task, DateTime t) async {
     final updated = task.copyWith(updatedAt: t, title: task.title.trim());
     await db.update(db.tasks).replace(updated);
     await enqueue('task', 'upsert', task.id, task.version, t, taskToPushData(updated));
   }
 
-  Future<void> setDone(String id, bool done) async {
-    final task = await get(id);
-    if (task != null) await save(task.copyWith(done: done));
+  /// Saves edits. Moving a task under a new parent or into a new list carries
+  /// its whole subtree along; moving under its own descendant is refused.
+  Future<void> save(Task task) async {
+    final t = now();
+    final all = await _live();
+    if (task.parentId != null) {
+      if (task.parentId == task.id || descendantIds(task.id, all).contains(task.parentId)) {
+        throw ArgumentError('a task cannot be moved under itself');
+      }
+      final parent = all.where((x) => x.id == task.parentId).firstOrNull;
+      task = parent == null ? task.copyWith(parentId: const Value(null)) : task.copyWith(listId: Value(parent.listId));
+    }
+    final before = all.where((x) => x.id == task.id).firstOrNull;
+    await db.transaction(() async {
+      await _write(task, t);
+      if (before != null && before.listId != task.listId) {
+        final ids = descendantIds(task.id, all);
+        for (final d in all.where((x) => ids.contains(x.id))) {
+          await _write(d.copyWith(listId: Value(task.listId)), t);
+        }
+      }
+    });
   }
 
-  Future<void> remove(String id) async {
-    final task = await get(id);
+  /// Completing a task completes its whole subtree; reopening touches only the task.
+  Future<void> setDone(String id, bool done) async {
+    final all = await _live();
+    final task = all.where((x) => x.id == id).firstOrNull;
     if (task == null) return;
     final t = now();
-    await (db.update(db.tasks)..where((x) => x.id.equals(id))).write(TasksCompanion(deletedAt: Value(t), updatedAt: Value(t)));
-    await enqueue('task', 'delete', id, task.version, t);
+    await db.transaction(() async {
+      await _write(task.copyWith(done: done), t);
+      if (done) {
+        final ids = descendantIds(id, all);
+        for (final d in all.where((x) => ids.contains(x.id) && !x.done)) {
+          await _write(d.copyWith(done: true), t);
+        }
+      }
+    });
+  }
+
+  /// Deletes a task and its subtree.
+  Future<void> remove(String id) async {
+    final all = await _live();
+    final task = all.where((x) => x.id == id).firstOrNull;
+    if (task == null) return;
+    final ids = {id, ...descendantIds(id, all)};
+    final t = now();
+    await db.transaction(() async {
+      for (final x in all.where((x) => ids.contains(x.id))) {
+        await (db.update(db.tasks)..where((r) => r.id.equals(x.id))).write(TasksCompanion(deletedAt: Value(t), updatedAt: Value(t)));
+        await enqueue('task', 'delete', x.id, x.version, t);
+      }
+    });
+  }
+}
+
+class TaskListRepository extends LocalRepository {
+  TaskListRepository(super.db, super.sync);
+
+  Stream<List<TaskList>> watchAll() => (db.select(db.taskLists)
+        ..where((t) => t.deletedAt.isNull())
+        ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+      .watch();
+
+  Future<TaskList?> get(String id) => (db.select(db.taskLists)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<TaskList> create({required String name, String color = '#4F5BD5'}) async {
+    final t = now();
+    final l = TaskList(id: newId(), name: name.trim(), color: color, createdAt: t, updatedAt: t, version: 0, serverSeq: 0);
+    await db.into(db.taskLists).insert(l);
+    await enqueue('task_list', 'upsert', l.id, 0, t, taskListToPushData(l));
+    return l;
+  }
+
+  Future<void> save(TaskList l) async {
+    final t = now();
+    final updated = l.copyWith(updatedAt: t, name: l.name.trim());
+    await db.update(db.taskLists).replace(updated);
+    await enqueue('task_list', 'upsert', l.id, l.version, t, taskListToPushData(updated));
+  }
+
+  /// Deletes a list and every task in it (the server does the same).
+  Future<void> remove(String id) async {
+    final l = await get(id);
+    if (l == null) return;
+    final t = now();
+    final tasks = await (db.select(db.tasks)..where((x) => x.listId.equals(id) & x.deletedAt.isNull())).get();
+    await db.transaction(() async {
+      await (db.update(db.taskLists)..where((x) => x.id.equals(id))).write(TaskListsCompanion(deletedAt: Value(t), updatedAt: Value(t)));
+      for (final x in tasks) {
+        await (db.update(db.tasks)..where((r) => r.id.equals(x.id))).write(TasksCompanion(deletedAt: Value(t), updatedAt: Value(t)));
+        await enqueue('task', 'delete', x.id, x.version, t);
+      }
+      await enqueue('task_list', 'delete', id, l.version, t);
+    });
   }
 }

@@ -144,6 +144,45 @@ paths:
       responses:
         "200": { description: text/calendar, content: { text/calendar: { schema: { type: string } } } }
 
+  /task-lists:
+    get:
+      tags: [tasks]
+      responses:
+        "200":
+          description: Live task lists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task_lists: { type: array, items: { $ref: "#/components/schemas/TaskList" } }
+    post:
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskListInput" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TaskList" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /task-lists/{id}:
+    parameters: [ { $ref: "#/components/parameters/Id" } ]
+    put:
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskListInput" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/TaskList" } } } }
+    delete:
+      tags: [tasks]
+      description: Soft-deletes the list and every task in it.
+      responses:
+        "204": { description: Deleted }
+
   /tasks:
     get:
       tags: [tasks]
@@ -188,6 +227,7 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
     delete:
       tags: [tasks]
+      description: Soft-deletes the task and its whole subtree.
       responses:
         "204": { description: Deleted }
 
@@ -525,10 +565,24 @@ components:
         due_at: { type: string, format: date-time, nullable: true }
         done: { type: boolean }
         note_id: { type: string, format: uuid, nullable: true, description: dropped silently if the note does not exist }
+        parent_id: { type: string, format: uuid, nullable: true, description: "parent task (unlimited depth); cycles are rejected with 422; a missing parent is dropped" }
+        list_id: { type: string, format: uuid, nullable: true, description: task list; subtasks always take their parent's list }
         version: { type: integer, format: int64 }
     Task:
       allOf:
         - $ref: "#/components/schemas/TaskInput"
+        - $ref: "#/components/schemas/SyncMeta"
+    TaskListInput:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 255 }
+        color: { type: string, pattern: "^#[0-9A-Fa-f]{6}$", default: "#4F5BD5" }
+        version: { type: integer, format: int64 }
+    TaskList:
+      allOf:
+        - $ref: "#/components/schemas/TaskListInput"
         - $ref: "#/components/schemas/SyncMeta"
     DeviceInput:
       type: object
@@ -550,7 +604,7 @@ components:
       type: object
       required: [entity, op, id, base_version, updated_at]
       properties:
-        entity: { type: string, enum: [calendar, event, note, task] }
+        entity: { type: string, enum: [calendar, event, note, task, task_list] }
         op: { type: string, enum: [upsert, delete] }
         id: { type: string, format: uuid }
         base_version: { type: integer, format: int64, description: version the client last saw (0 for new records) }
@@ -585,5 +639,6 @@ components:
         events: { type: array, items: { $ref: "#/components/schemas/Event" } }
         notes: { type: array, items: { $ref: "#/components/schemas/Note" } }
         tasks: { type: array, items: { $ref: "#/components/schemas/Task" } }
+        task_lists: { type: array, items: { $ref: "#/components/schemas/TaskList" } }
         last_seq: { type: integer, format: int64, description: pass as `since` on the next pull }
         has_more: { type: boolean }
