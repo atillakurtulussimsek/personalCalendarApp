@@ -235,3 +235,10 @@ downloading the release build, so worker and wasm versions always match.
 Flutter web file names are not content-hashed, so the API serves every embedded file with
 `Cache-Control: no-cache` and a strong ETag (sha256). A one-day max-age had mixed a stale
 tree-shaken icon font with a new build (icons and Inter missing after a deploy).
+
+## 2026-10-14 — macOS builds are signed with the owner's Apple Development identity
+
+Ad-hoc signatures change on every build, so the login keychain asked for the password again
+after each rebuild (once per stored item). The Runner target now uses manual signing with
+"Apple Development" and team `3MGA3DVMSH`; keychain grants survive rebuilds. Another developer
+must change `DEVELOPMENT_TEAM` in `app/macos/Runner.xcodeproj` to their own team.
