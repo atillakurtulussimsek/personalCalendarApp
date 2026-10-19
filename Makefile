@@ -7,7 +7,7 @@ APP     := app
 BACKEND := backend
 WEBDIST := $(BACKEND)/internal/webui/dist
 
-.PHONY: build web embed api apk macos test docker clean run
+.PHONY: build web embed api apk macos install-macos test docker clean run
 
 build: web embed api
 
@@ -29,6 +29,12 @@ apk:
 
 macos:
 	cd $(APP) && flutter build macos --release
+
+# build and install into /Applications (Launchpad, Spotlight, Dock)
+install-macos: macos
+	-pkill -f "Takvim.app/Contents/MacOS"
+	ditto $(APP)/build/macos/Build/Products/Release/Takvim.app /Applications/Takvim.app
+	open /Applications/Takvim.app
 
 test:
 	cd $(BACKEND) && go test ./... -count=1

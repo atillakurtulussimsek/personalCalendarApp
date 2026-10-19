@@ -49,7 +49,7 @@ Runs on the real platform: OS keychain round-trip and the on-disk SQLite databas
 
 ```bash
 flutter build apk --release                     # build/app/outputs/flutter-apk/app-release.apk
-flutter build macos --release                   # build/macos/Build/Products/Release/personal_calendar.app
+flutter build macos --release                   # build/macos/Build/Products/Release/Takvim.app
 ```
 
 macOS builds need Xcode + CocoaPods; Android builds need a JDK and accepted SDK licenses
